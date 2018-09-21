@@ -124,6 +124,7 @@ Where:
 \[sys\] is a single character defining the part of the system involved
 
 | Character | System part |
+| --- | --- |
 | m | Motor |
 | l | Lateral Force Detector |
 | f | Load cell (force limit exceeded) |
@@ -133,6 +134,7 @@ Where:
 | a | Main controller |
 
 For example:
+
 | Error | Cause |
 | --- | --- |
 | F1e | An estop was thrown either manually or by an unknown part of the system. |
