@@ -65,6 +65,8 @@ List of instructions:
 
 For example:
 
+| Command | Action |
+| --- | --- |
 | @ | Initialises the system, returns "@1" to indicate a successful initialisation. |
 | m200 | Sets the maximum allowed force to 200N, returns "M200" to confirm. |
 | !1 | Performs a downward probe, returns "!1" to indicate a successful probe. |
@@ -77,3 +79,65 @@ Attempting to perform another task while estop is active will return "E1". Attem
 Responses are transmitted by the controller as soon as the relevant actions have been completed; parameter setters and getters should have very little delay (variable depending on communication with other parts of the system), but commands that require movement (DoRefHome ('z') and DoProbe ('!')) will only return their expected responses once the movement is completed.
 
 After a DoProbe ('!') command is issued, the controller will return a series of readings in the form of "\*\[depth\],\[force\]". A negative depth means the probe is above ground. The distance between readings can be adjusted using DistPerReading ('q'/'Q'); it will usually be necessary to adjust MaxForceDelta ('x'/'X') and MinForceDelta ('y'/'Y') at the same time, as these are based on the difference between two consecutive readings.
+
+### Safety features
+
+A manual estop can be thrown by the robot at any time by sending a SetEStop command ("e1").
+
+LFDTolerance ('r'/'R') determines how long the Lateral Force Detector should be triggered for before throwing a LIMIT EXCEEDED error (and estop). This should be set as low as possible without throwing false positives, but can be turned off entirely by setting to 0.
+
+MaxForce ('m'/'M') and MinForce ('n'/'N') determine how much force the probe should take before throwing a LIMIT EXCEEDED error (and estop). MaxForce should be set higher than expected limits, but lower than operational limits; MinForce should be set to the negative of MaxForce. Note that when recovering from an error, MaxForce should be raised to allow the probe to become unstuck from any terrain it may have become embedded in.
+
+MaxForceDelta ('x'/'X') and MinForceDelta ('y'/'Y') further protect the probe by stopping if there's a sudden change in force, throwing a LIMIT EXCEEDED error. These can be modified to detect changes in absolute or relative force using ForceDeltaAbs ('v'/'V').
+
+Before driving off, check that the probe is fully retracted from the ground by issuing a GetProbeState ('J') command. A value of 0 means the probe is fully retracted and it is safe to drive off; a value of 1 means the probe may be in or close to the ground, and returning the probe to its home position (DoProbe 0 ("!0") if no error occured, or DoRefHome ('z')) is strongly recommended.
+
+If the controller has not received any input for three seconds, it will assume communication has been lost and throw a NO COMMS error. If SafeDisconnect ('o'/'O') is set to 1, it will try to refhome first. When sending the controller a space (followed by the line feed character), the controller will acknowledge by echoing it back, resetting the timer without performing any actions.
+
+### Standard initialisation sequence
+
+1. "@" (repeat if fails) to tell the controller to gather information from the rest of the system.
+2. "f0\\ne0\\np1" to clear errors and estop and enable power.
+3. Set remaining parameters as needed.
+4. "z" to refhome.
+
+### Errors
+
+List of errors:
+
+| Number | Name | Parameter | Cause |
+| --- | --- | --- | --- |
+| 0 | NONE | ' ' | Normal behaviour. (no estop) |
+| 1 | ESTOP | 'e' | The estop was manually activated, or activated from an unknown part of the system. |
+| 2 | UNRECOGNISED INSTRUCTION | \[ins\] | The instruction was not recognised as a valid instruction. (no estop) |
+| 3 | BUSY | \[ins\] | The instruction was rejected because the controller is currently performing another task. (no estop) |
+| 4 | STATE | \[ins\] | The instruction was rejected because the controller is not in the right state to perform the task. (no estop) |
+| 5 | PARAMETER | \[ins\] | The parameter value is not within the valid range for that parameter. (no estop) |
+| 6 | LIMIT EXCEEDED | \[sys\] | Part of the system exceeded the defined limits. |
+| 7 | HARDWARE FAULT | \[sys\] | Part of the system developed a fault, which may be fixed with a power cycle. |
+| 8 | HARDWARE FAILURE | \[sys\] | Part of the system failed. |
+| 9 | NO COMMS | \[sys\] | Communication with a part of the system failed. |
+| ':' | UNKNOWN | \[sys\] | An unknown error occurred. |
+
+Where:
+\[ins\] is the instruction code that caused the error
+\[sys\] is a single character defining the part of the system involved
+
+| Character | System part |
+| m | Motor |
+| l | Lateral Force Detector |
+| f | Load cell (force limit exceeded) |
+| d | Load cell (force delta limit exceeded) |
+| c | Load cell (other) |
+| b | Motor controller |
+| a | Main controller |
+
+For example:
+| Error | Cause |
+| --- | --- |
+| F1e | An estop was thrown either manually or by an unknown part of the system. |
+| F4! | The probe could not be performed because the system is in the wrong state. |
+| F6l | The Lateral Force Detector exceeded the set tolerance level. |
+| F9c | Communication with the load cell failed. |
+
+In order to continue operations after an error, errors should be cleared using "f0", and then the estop should be cleared using "e0".
