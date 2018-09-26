@@ -1,3 +1,34 @@
+### Building and deploying
+
+To build the software, Atmel Studio 7.0 is recommended. Create a new project, link all source files (no folder structure is used) and build for ATmega2560 (optimise for size). The compiled code can be deployed using AVRDUDE.
+
+### Hardware configuration
+
+The controller used is an Arduino ATmega2560. An RS485 shield is mounted onto the controller for use with UART2, while communications via UART0 are performed with a mounted USB-B port.
+
+The controller communicates upstream with the rest of the robot via UART0, using pins 0 (PE0) and 1 (PE1) to receive and transmit respectively.
+
+The controller communicates with the motor controller via UART1, using pins 19 (PD2) and 18 (PD3) to receive and transmit respectively.
+
+The controller communicates with the load cell via UART2, using pins 17 (PH0) and 16 (PH1) to receive and transmit respectively.
+
+The motor controller issues a "moving" signal when the probe is moving, received by the main controller via pin 15 (PJ0). The motor controller also issues a "do sample" signal regularly while the probe is moving, received by the main controller via pin 21 (PD0).
+
+The Lateral Force Detector is connected to pin 14 (PJ1) of the main controller to detect bending of the probe. The estop signal is set and received on pin 20 (PD1).
+
+| Signal | Description | Pin |
+| --- | --- | --- |
+| COM_RxD | Receive from robot | 0 (PE0) |
+| COM_TxD | Transmit to robot | 1 (PE1) |
+| CNC_RxD | Receive from motor controller | 19 (PD2) |
+| CNC_TxD | Transmit to motor controller | 18 (PD3) |
+| CELL_RxD | Receive from load cell | 17 (PH0) |
+| CELL_TxD | Transmit to load cell | 16 (PH1) |
+| LedMoving | "Moving" signal from motor controller | 15 (PJ0) |
+| DoSample | "Do sample" signal from motor controller | 21 (PD0) |
+| LFD | Active signal from Lateral Force Detector | 14 (PJ1) |
+| Estop | Estop signal for probe | 20 (PD1) |
+
 ### Sending commands
 
 Usage:
